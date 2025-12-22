@@ -464,6 +464,44 @@ class MockDataService {
     }];
   }
 
+  getStatisticsByUserId(userId) {
+    const uid = parseInt(userId);
+
+    let totalTransactions = 0;
+    for (const transaction of this.transactions.values()) {
+      if (transaction.user_id === uid) {
+        totalTransactions++;
+      }
+    }
+
+    let totalStaking = 0;
+    let totalRewards = 0;
+
+    for (const staking of this.staking.values()) {
+      if (staking.user_id === uid) {
+        totalStaking += Number(staking.remaining_quantity || 0);
+
+        const daysSinceCreation = Math.floor(
+          (Date.now() - new Date(staking.created_date).getTime()) / (1000 * 60 * 60 * 24)
+        );
+
+        const totalReward =
+          (Number(staking.reward_token || 0) *
+            Number(staking.remaining_quantity || 0) *
+            daysSinceCreation) /
+          Number(staking.staking_duration || 1);
+
+        totalRewards += Number.isFinite(totalReward) ? totalReward : 0;
+      }
+    }
+
+    return {
+      totalTransactions,
+      totalStaking,
+      totalRewards,
+    };
+  }
+
   // Staking earnings
   createStakingEarning(data) {
     const id = this.counters.stakingEarnings++;
